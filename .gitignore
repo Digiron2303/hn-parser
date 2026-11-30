@@ -5,3 +5,5 @@ __pycache__/
 .matplotlib/
 logs/
 .env
+token.txt
+*.env

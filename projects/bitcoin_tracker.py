@@ -20,22 +20,25 @@ def save_to_csv(data: dict, path: str) -> None:
     btc = data.get("bitcoin", {})
     usd = btc.get("usd")
     rub = btc.get("rub")
-    
+
     if not usd:
         print("❌ Не удалось получить данные.")
         return
-    
+
     file_exists = os.path.isfile(path)
-    
+
     with open(path, "a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         if not file_exists:
             writer.writerow(["timestamp", "usd", "rub"])
-        
+
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         writer.writerow([now, usd, rub])
-    
+
     print(f"✅ Данные добавлены: {usd} USD / {rub} RUB")
+
+    # Отправляем уведомление на телефон
+    os.system(f'termux-notification --title "Bitcoin Update" --content "{usd} USD / {rub} RUB"')
 
 def main():
     data = fetch_price()

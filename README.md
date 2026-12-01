@@ -10,3 +10,5 @@
 ## Результат
 - `data/hn_news.csv` — данные
 - `data/hn_top10.png` — график
+## Контакты
+[![Email](https://img.shields.io/badge/Email-digiron2303@gmail.com-red?style=for-the-badge&logo=gmail)](mailto:digiron2303@gmail.com)

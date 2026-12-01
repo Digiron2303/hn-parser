@@ -1,4 +1,3 @@
-import csv
 import os
 from datetime import datetime
 
@@ -6,11 +5,11 @@ import httpx
 from bs4 import BeautifulSoup
 from tenacity import retry, stop_after_attempt, wait_fixed
 from fake_useragent import UserAgent
+from openpyxl import Workbook
 
-# --- Настройки ---
 URL = "https://www.scrapethissite.com/pages/simple/"
 OUT_DIR = os.path.expanduser("~/parsing/data")
-OUT_FILE = os.path.join(OUT_DIR, "countries.csv")
+OUT_FILE = os.path.join(OUT_DIR, "countries.xlsx")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 @retry(stop=stop_after_attempt(3), wait=wait_fixed(2))
@@ -23,7 +22,6 @@ def fetch(url: str) -> str:
 def parse_countries(html: str) -> list[dict]:
     soup = BeautifulSoup(html, "lxml")
     rows = []
-    
     for country in soup.select("div.country"):
         name_el = country.select_one("h3.country-name")
         capital_el = country.select_one("span.country-capital")
@@ -40,23 +38,33 @@ def parse_countries(html: str) -> list[dict]:
             })
     return rows
 
-def save_csv(rows: list[dict], path: str) -> None:
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["country", "capital", "population", "area_km2", "parsed_at"])
-        writer.writeheader()
-        writer.writerows(rows)
+def save_to_excel(rows: list[dict], path: str) -> None:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Countries"
+
+    # Заголовки
+    headers = ["country", "capital", "population", "area_km2", "parsed_at"]
+    ws.append(headers)
+
+    # Данные
+    for r in rows:
+        ws.append([r["country"], r["capital"], r["population"], r["area_km2"], r["parsed_at"]])
+
+    # Автоширина колонок (для красоты)
+    for col in ws.columns:
+        max_length = max(len(str(cell.value)) for cell in col if cell.value)
+        ws.column_dimensions[col[0].column_letter].width = max_length + 2
+
+    wb.save(path)
+    print(f"✅ Excel сохранен: {path}")
 
 def main():
     print(f"→ Скачиваю {URL}")
     html = fetch(URL)
     rows = parse_countries(html)
     print(f"→ Найдено стран: {len(rows)}")
-    
-    save_csv(rows, OUT_FILE)
-    print(f"✅ Данные сохранены в {OUT_FILE}")
-    
-    for r in rows[:3]:
-        print(f"  {r['country']} — {r['capital']} ({r['population']} чел.)")
+    save_to_excel(rows, OUT_FILE)
 
 if __name__ == "__main__":
     main()
